@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[],"_note":"Пусто. Выполните npm run fetch-districts, чтобы получить границы из OpenStreetMap. Пока файл пуст, сайт сам запросит границы у Nominatim и кэширует их."}

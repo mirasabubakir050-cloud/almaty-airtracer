@@ -1,0 +1,5 @@
+{
+  "buildCommand": "node scripts/vercel-build.js",
+  "outputDirectory": "public",
+  "functions": { "api/ai.js": { "maxDuration": 30 } }
+}

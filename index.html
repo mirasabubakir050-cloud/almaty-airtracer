@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EcoTracker Almaty</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--g:#0f4d3a;--g2:#1b7a57;--lg:#d8f3e4;--gr:#23292b;--bg:#eef4f0;--tx:#1d2a26}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx)}
+header{background:linear-gradient(90deg,var(--g),var(--g2));color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:1001}
+.logo{font-weight:800;letter-spacing:.1em;font-size:20px}
+.sim{background:#f1c40f;color:#222;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:700}
+button,select,input{font:inherit}
+.btn{background:var(--g2);color:#fff;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px;margin:2px}
+.btn.o{background:#fff;color:var(--g);border:1px solid var(--g2)}.btn.r{background:#c0392b}
+select,input{padding:9px;border-radius:10px;border:1px solid #bcd;min-height:44px;max-width:100%}
+nav{display:flex;gap:4px;overflow-x:auto;background:var(--gr);padding:6px;position:sticky;top:60px;z-index:1000}
+nav button{flex:none;background:none;border:0;color:#cfe;padding:10px 14px;border-radius:10px;cursor:pointer;min-height:44px}
+nav button.on{background:var(--g2);color:#fff}
+main{padding:14px;max-width:1200px;margin:auto}
+section{display:none}section.on{display:block}
+h2{color:var(--g);margin:6px 0 12px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:12px}
+.two{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:12px}
+.card{background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 8px #0001}
+.k{font-size:12px;color:#667}.v{font-size:26px;font-weight:700}
+.cb{position:relative;height:250px}
+#map{height:62vh;min-height:320px;border-radius:14px;background:#1e2f2a}.dl{background:none;border:0;box-shadow:none;color:#fff;font-weight:700;text-shadow:0 0 3px #000,0 0 6px #000}.dl:before{display:none}.leaflet-control-layers{font-size:14px}
+.pill{padding:2px 10px;border-radius:12px;color:#fff;font-size:12px;font-weight:700;display:inline-block}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;text-align:left;border-bottom:1px solid #eee;white-space:nowrap}
+.tw{overflow-x:auto}tr[data-id]{cursor:pointer}tr[data-id]:hover{background:var(--lg)}
+#stat{padding:14px;border-radius:14px;color:#fff;font-weight:600;margin-bottom:12px}
+.bar{height:10px;border-radius:6px;background:#e3e9e5;overflow:hidden}.bar i{display:block;height:100%}
+#chat{height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px;background:#f6faf7;border-radius:12px}
+.m{max-width:88%;padding:10px 12px;border-radius:12px;white-space:pre-wrap}.m.u{align-self:flex-end;background:var(--g2);color:#fff}.m.a{background:#fff;border-left:4px solid var(--g2)}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.row input{flex:1;min-width:150px}
+.chip{background:var(--lg);color:var(--g);border:0;border-radius:18px;padding:8px 12px;cursor:pointer}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+.st{background:#fff;border-radius:12px;padding:12px;text-align:center;border-bottom:4px solid #ccd}
+.run .st{animation:pl 1.6s infinite;border-color:var(--g2)}.run .st:nth-child(2){animation-delay:.4s}.run .st:nth-child(3){animation-delay:.8s}.run .st:nth-child(4){animation-delay:1.2s}
+@keyframes pl{50%{background:var(--lg)}}
+#modal,#pres{position:fixed;inset:0;background:#000a;display:none;z-index:2000;padding:12px;overflow-y:auto}
+#modal.on,#pres.on{display:flex}
+.box{background:#fff;border-radius:16px;padding:18px;margin:auto;width:100%;max-width:460px}
+#pres{background:linear-gradient(135deg,#0a3326,#1b7a57);color:#fff}
+#pres .box{background:none;max-width:760px;color:#fff;text-align:left}#pres h1{font-size:clamp(26px,6vw,46px);margin:0 0 14px}#pres p{font-size:clamp(16px,3.5vw,22px)}
+pre{background:#1e2527;color:#bfe;padding:10px;border-radius:10px;overflow-x:auto;font-size:12px}
+#toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--gr);color:#fff;padding:12px 16px;border-radius:12px;z-index:3000;display:none;max-width:92vw}
+@media print{header,nav,.np,#toast{display:none!important}section{display:none!important}#rep{display:block!important}}
+</style>
+</head>
+<body>
+<header>
+ <span class="logo">ECO TRACKER ALMATY</span><span class="sim">DEMO · СИМУЛЯЦИЯ</span><span style="flex:1"></span>
+ <select id="lang"><option value="ru">RU</option><option value="kk">KZ</option><option value="en">EN</option></select>
+ <button class="btn o" id="pbtn" data-t="pres"></button>
+</header>
+<nav id="nav">
+ <button data-tab="dash"><span data-t="dash"></span></button>
+ <button data-tab="st"><span data-t="st"></span></button>
+ <button data-tab="map"><span data-t="map"></span></button>
+ <button data-tab="clean"><span data-t="clean"></span></button>
+ <button data-tab="ai"><span data-t="ai"></span></button>
+ <button data-tab="al"><span data-t="al"></span> <span id="ab" class="pill" style="background:#c0392b"></span></button>
+ <button data-tab="rep"><span data-t="rep"></span></button>
+</nav>
+<main>
+<section id="dash"><h2 data-t="dash"></h2>
+ <div id="stat"></div><div class="grid" id="cards"></div>
+ <div class="two">
+  <div class="card"><div class="row">
+   <button class="btn o" data-per="day">Сутки</button><button class="btn o" data-per="week">Неделя</button><button class="btn o" data-per="month">Месяц</button>
+   <button class="btn r" id="spk">Симулировать выброс</button></div>
+   <div class="cb"><canvas id="c1"></canvas></div><p id="pstat" class="k"></p></div>
+  <div class="card"><b>Станции по AQI</b><div id="bars"></div><p class="k">Все значения — СИМУЛЯЦИЯ, не реальные измерения.</p></div>
+ </div></section>
+
+<section id="st"><h2 data-t="st"></h2>
+ <div class="card"><div class="row"><input id="sn" placeholder="Название станции"><select id="sd"></select>
+  <button class="btn" id="sadd">Добавить станцию</button><button class="btn o" id="rst">Сбросить демо-данные</button></div>
+  <div class="tw"><table><thead><tr><th>ID</th><th>Станция</th><th>Статус</th><th>AQI</th><th>PM2.5</th><th>PM10</th><th>CO₂</th><th>°C</th><th>%</th><th>Обновлено</th></tr></thead><tbody id="slist"></tbody></table></div></div>
+ <div class="card" style="margin-top:12px"><b>Подключение настоящих IoT-датчиков (архитектура)</b>
+<pre>POST /api/stations/{id}/readings   Authorization: Bearer &lt;device-token&gt;
+{"pm25":42.1,"pm10":71.3,"co2":520,"t":-2.5,"h":63}
+GET  /api/stations      -> [{id,n,d,la,lo,on,pm25,pm10,co2,t,h}]
+POST /api/ai            {question,lang,data} -> {answer}
+POST /api/purifiers/{id}/command {on:true,auto:false}  (защищённый контроллер)
+В браузере: EcoTracker.ingest({id:"ET-001",pm25:40,...})</pre>
+ <p class="k">Режим DEMO: показания симулируются. Реальные датчики отправляют данные через API. Ключи ИИ хранятся только на сервере.</p></div></section>
+
+<section id="map"><h2 data-t="map"></h2><div id="map"></div>
+ <p><span class="pill" style="background:#2ecc71">Хорошо</span> <span class="pill" style="background:#f1c40f;color:#222">Умеренно</span> <span class="pill" style="background:#e67e22">Повышенное</span> <span class="pill" style="background:#e74c3c">Плохо</span> <span class="pill" style="background:#777">Станция офлайн</span> Границы районов — по данным OpenStreetMap. В режиме «Загрязнение воздуха» цвет района показывает средний AQI.</p></section>
+
+<section id="clean"><h2 data-t="clean"></h2>
+ <div class="flow" id="flow"><div class="st">1. Забор загрязнённого воздуха</div><div class="st">2. Прохождение через фильтр</div><div class="st">3. Удаление частиц</div><div class="st">4. Выход чистого воздуха</div></div>
+ <div class="two"><div id="plist"></div><div class="card"><b id="ct"></b><div class="cb"><canvas id="c2"></canvas></div></div></div>
+ <p class="k">Управление виртуальное: оно не включает настоящий прибор. Для реального устройства нужен контроллер с защищённым API.</p></section>
+
+<section id="ai"><h2 data-t="ai"></h2>
+ <div class="card"><span class="pill" style="background:var(--g2)" id="mode">DEMO AI</span>
+  <span class="k"> EcoAI анализирует данные станций этого приложения. REAL AI работает через защищённый сервер /api/ai.</span>
+  <div class="row" id="chips"></div><div id="chat"></div>
+  <div class="row"><input id="q" placeholder="Спросите EcoAI о воздухе Алматы"><button class="btn" id="send">Отправить</button><button class="btn o" id="clr">Очистить историю</button></div></div></section>
+
+<section id="al"><h2 data-t="al"></h2><div class="row"><button class="btn o" id="aclr">Очистить журнал</button></div><div id="alist"></div></section>
+
+<section id="rep"><h2 data-t="rep"></h2>
+ <div class="row np"><select id="rper"><option value="day">Ежедневный</option><option value="week">Недельный</option><option value="month">Месячный</option></select>
+  <button class="btn" id="csv">Скачать CSV</button><button class="btn o" id="pdf">Скачать PDF (печать)</button></div>
+ <div class="two"><div class="card"><b>Сравнение районов, PM2.5</b><div class="cb"><canvas id="c3"></canvas></div></div><div class="card" id="rtop"></div></div>
+ <div class="card tw"><div id="rhead" class="k"></div><table><thead><tr><th>Станция</th><th>Район</th><th>PM2.5 ср.</th><th>макс.</th><th>AQI</th><th>Оценка</th></tr></thead><tbody id="rtab"></tbody></table></div></section>
+</main>
+
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="pres"><div class="box"><div id="pbody"></div><div class="row"><button class="btn o" id="pp">Назад</button><button class="btn" id="pn">Далее</button><button class="btn r" id="px">Закрыть</button></div></div></div>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const $=s=>$q(s),$q=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const T={ru:{dash:'Панель',st:'Станции',map:'Карта',clean:'Очистка',ai:'EcoAI',al:'Алерты',rep:'Отчёты',pres:'Презентация проекта'},
+kk:{dash:'Басты бет',st:'Станциялар',map:'Карта',clean:'Тазарту',ai:'EcoAI',al:'Ескертулер',rep:'Есептер',pres:'Жобаны таныстыру'},
+en:{dash:'Dashboard',st:'Stations',map:'Map',clean:'Cleaning',ai:'EcoAI',al:'Alerts',rep:'Reports',pres:'Project presentation'}};
+let lang=LS.get('lang','ru'),cur=LS.get('tab','dash'),per='day',n=0,ready=false,busy=false,tt;
+const CH=typeof Chart!=='undefined',avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,f=(x,d=0)=>(+x).toFixed(d);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const series=(b,n,sd)=>Array.from({length:n},(_,i)=>+(b*(1+.3*Math.sin(i*.8+sd)+.12*Math.sin(i*2.3+sd*2))).toFixed(1));
+function aqi(p){const B=[[0,12,0,50],[12.1,35.4,51,100],[35.5,55.4,101,150],[55.5,150.4,151,200],[150.5,250.4,201,300],[250.5,500,301,500]];for(const[a,b,c,d]of B)if(p<=b)return Math.round((d-c)/(b-a)*(Math.max(p,a)-a)+c);return 500}
+const col=a=>a<=50?'#2ecc71':a<=100?'#f1c40f':a<=150?'#e67e22':'#e74c3c';
+const cat=a=>a<=50?'Хорошо':a<=100?'Умеренно':a<=150?'Повышенное загрязнение':a<=200?'Плохо':'Опасно';
+const pill=a=>`<span class="pill" style="background:${col(a)};${a>50&&a<=100?'color:#222':''}">${a}</span>`;
+const DIST={'Медеуский':[43.2385,76.978],'Алмалинский':[43.2565,76.91],'Бостандыкский':[43.21,76.93],'Ауэзовский':[43.233,76.85],'Турксибский':[43.31,76.97],'Наурызбайский':[43.2,76.79],'Жетысуский':[43.29,76.93],'Алатауский':[43.3,76.83]};
+const mk=(n,d,b,i)=>({id:'ET-'+String(i).padStart(3,'0'),n,d,la:DIST[d][0],lo:DIST[d][1],b,on:true,pm25:b,pm10:b*1.7,co2:Math.round(450+b*3),t:-3,h:65,upd:Date.now(),hist:Array(30).fill(b),sp:0});
+const defS=()=>[mk('Станция Медеу','Медеуский',22,1),mk('Станция Алмалы','Алмалинский',60,2),mk('Станция Бостандык','Бостандыкский',45,3),mk('Станция Ауэзов','Ауэзовский',85,4),mk('Станция Турксиб','Турксибский',95,5),mk('Станция Наурызбай','Наурызбайский',55,6),mk('Станция Жетысу','Жетысуский',70,7),mk('Станция Алатау','Алатауский',65,8)];
+const defP=()=>[{id:'EC-01',sid:'ET-002',on:true,auto:true,fl:78},{id:'EC-02',sid:'ET-005',on:false,auto:true,fl:22},{id:'EC-03',sid:'ET-004',on:false,auto:false,fl:55}];
+let S=LS.get('S',null)||defS(),P=LS.get('P',null)||defP(),AL=LS.get('AL',[]),chat=LS.get('chat',[]),act=new Set();
+const save=()=>{LS.set('S',S);LS.set('P',P);LS.set('AL',AL)};
+const pst=p=>S.find(s=>s.id===p.sid)||S[0];
+const eff=p=>p.on?.35+.55*p.fl/100:0;
+const onl=()=>S.filter(s=>s.on);
+function toast(m){const t=$('#toast');t.textContent='🔔 '+m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',4000)}
+function spike(){const o=onl();if(!o.length)return toast('Нет активных станций');const s=o[Math.floor(Math.random()*o.length)];s.sp+=90}
+
+function tick(){
+ S.forEach(s=>{if(!s.on)return;s.sp*=.85;s.pm25=Math.max(3,s.pm25+(s.b+s.sp-s.pm25)*.25+(Math.random()-.5)*4);s.pm10=s.pm25*(1.6+Math.random()*.3);
+  s.co2=Math.round(Math.max(400,420+s.pm25*3.2+(Math.random()-.5)*30));s.t=+(s.t+(Math.random()-.5)*.2).toFixed(1);s.h=Math.round(Math.min(95,Math.max(30,s.h+(Math.random()-.5)*2)));
+  s.upd=Date.now();s.hist.push(s.pm25);if(s.hist.length>60)s.hist.shift()});
+ if(Math.random()<.03)spike();
+ P.forEach(p=>{const st=pst(p);if(p.auto)p.on=aqi(st.pm25)>100&&p.fl>0;if(p.on)p.fl=Math.max(0,p.fl-.15);if(p.fl<=0)p.on=false});
+ alerts();render();if(++n%5===0)save();
+}
+function alerts(){const now=new Set();
+ const add=(k,l,m)=>{now.add(k);if(!act.has(k)){AL.unshift({l,m,t:Date.now()});AL=AL.slice(0,60);if(ready)toast(m)}};
+ S.forEach(s=>{if(!s.on)return add('o'+s.id,1,`${s.n}: отключена`);const a=aqi(s.pm25);
+  if(a>200)add('d'+s.id,3,`Опасное качество воздуха: ${s.n}, AQI ${a}`);else if(a>150)add('w'+s.id,2,`Повышение PM2.5: ${s.n}, ${f(s.pm25)} µg/m³`);
+  const h=s.hist;if(h.length>7){const pr=avg(h.slice(-7,-2));if(h[h.length-1]>pr*1.35&&h[h.length-1]-pr>12)add('j'+s.id,3,`Резкое ухудшение: ${s.n} (+${f(h[h.length-1]-pr)} µg/m³)`)}});
+ P.forEach(p=>{if(p.fl<25)add('f'+p.id,1,`Проверьте фильтр очистителя ${p.id}: ${f(p.fl)}%`)});
+ act=now;ready=true;const c=now.size;$('#ab').textContent=c||'';$('#ab').style.display=c?'inline-block':'none';
+}
+
+let ch1,ch2,ch3,dbase=40;
+function mkChart(id,type,data,opt){if(!CH)return null;return new Chart($(id),{type,data,options:Object.assign({responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}},opt||{})})}
+function drawDash(){const N={day:24,week:7,month:30}[per],o=onl();dbase=avg(o.map(s=>s.pm25))||30;
+ const L=Array.from({length:N},(_,i)=>per==='day'?i+':00':per==='week'?loc(['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][i]):i+1);
+ const d=series(dbase,N,per.length);if(per==='day')d[N-1]=+dbase.toFixed(1);
+ if(ch1)ch1.destroy();ch1=mkChart('#c1','line',{labels:L,datasets:[{label:loc('PM2.5 (симуляция)'),data:d,borderColor:'#1b7a57',backgroundColor:'#1b7a5733',fill:true,tension:.35},{label:'PM10',data:d.map(x=>+(x*1.7).toFixed(1)),borderColor:'#e67e22',tension:.35}]});
+ $('#pstat').textContent=`За период (${per==='day'?'сутки':per==='week'?'неделя':'месяц'}) PM2.5: мин ${f(Math.min(...d))}, средн. ${f(avg(d))}, макс ${f(Math.max(...d))} µg/m³ — СИМУЛЯЦИЯ`;
+ $$('[data-per]').forEach(b=>b.style.outline=b.dataset.per===per?'3px solid #1b7a57':'')}
+function rDash(){const o=onl(),g=avg(o.map(s=>s.pm25)),a=aqi(g),pa=P.filter(p=>p.on).length;
+ $('#stat').style.background=col(a);$('#stat').style.color=a>50&&a<=100?'#222':'#fff';
+ $('#stat').textContent=o.length?`Экологическая ситуация: ${cat(a)} (AQI ${a}). ${a>100?'Чувствительным группам лучше сократить время на улице.':'Ограничений нет.'}`:'Все станции отключены — данных нет.';
+ const C=[['AQI общий',a],['PM2.5, µg/m³',f(g,1)],['PM10, µg/m³',f(avg(o.map(s=>s.pm10)),1)],['CO₂, ppm',f(avg(o.map(s=>s.co2)))],['Температура, °C',f(avg(o.map(s=>s.t)),1)],['Влажность, %',f(avg(o.map(s=>s.h)))],['Станции онлайн',`${o.length}/${S.length}`],['Очистители активны',`${pa}/${P.length}`]];
+ $('#cards').innerHTML=C.map((c,i)=>`<div class="card"><div class="k">${c[0]}</div><div class="v" ${i===0?`style="color:${col(a)}"`:''}>${c[1]}</div></div>`).join('');
+ $('#bars').innerHTML=[...S].sort((x,y)=>y.pm25-x.pm25).map(s=>{const q=aqi(s.pm25);return `<p style="margin:8px 0"><span>${esc(s.n)}</span> ${s.on?pill(q):'<span class="pill" style="background:#777">офлайн</span>'}<span class="bar"><i style="width:${s.on?Math.min(100,q/3):0}%;background:${col(q)}"></i></span></p>`}).join('');
+ if(ch1&&per==='day'){const d=ch1.data.datasets;d[0].data[23]=+g.toFixed(1);d[1].data[23]=+(g*1.7).toFixed(1);ch1.update('none')}}
+
+function rSt(){$('#slist').innerHTML=S.map(s=>{const q=aqi(s.pm25);return `<tr data-id="${s.id}"><td>${s.id}</td><td>${esc(s.n)}<br><span class="k">${s.d}</span></td><td>${s.on?'🟢 онлайн':'🔴 офлайн'}</td><td>${pill(q)}</td><td>${f(s.pm25,1)}</td><td>${f(s.pm10,1)}</td><td>${s.co2}</td><td>${s.t}</td><td>${s.h}</td><td>${new Date(s.upd).toLocaleTimeString()}</td></tr>`}).join('')}
+function openSt(id){const s=S.find(x=>x.id===id);if(!s)return;const q=aqi(s.pm25);
+ $('#mbox').innerHTML=`<h3>${esc(s.n)} · ${s.id}</h3><p>${s.d} район · ${s.la.toFixed(4)}, ${s.lo.toFixed(4)}<br>Статус: ${s.on?'онлайн':'офлайн'} · обновлено ${new Date(s.upd).toLocaleTimeString()}</p>
+ <p>AQI ${pill(q)} ${cat(q)}<br>PM2.5: ${f(s.pm25,1)} · PM10: ${f(s.pm10,1)} µg/m³<br>CO₂: ${s.co2} ppm · ${s.t} °C · ${s.h}%</p><p class="k">Данные — СИМУЛЯЦИЯ.</p>
+ <pre>POST /api/stations/${s.id}/readings</pre>
+ <button class="btn" data-a="tog" data-id="${s.id}">${s.on?'Отключить':'Подключить'}</button><button class="btn r" data-a="del" data-id="${s.id}">Удалить</button><button class="btn o" data-a="close">Закрыть</button>`;
+ $('#modal').classList.add('on');$('#modal').dataset.id=id}
+let mapo,mk2={},zones;
+let dl,dmode='sat';
+const DN='https://nominatim.openstreetmap.org/search?format=json&polygon_geojson=1&polygon_threshold=0.0005&limit=1&accept-language=ru&q=';
+async function loadGJ(){let g=LS.get('GJ',null);
+ if(!g||!g.features||!g.features.length){g=null;try{const r=await fetch('districts.geojson');if(r.ok){const j=await r.json();if(j.features&&j.features.length)g=j}}catch(e){}}
+ if(!g){const F=[];for(const d of Object.keys(DIST)){try{const r=await fetch(DN+encodeURIComponent(d+' район, Алматы')),j=await r.json(),x=j[0]&&j[0].geojson;if(x&&/Polygon/.test(x.type))F.push({type:'Feature',properties:{name:d,src:'OpenStreetMap'},geometry:x})}catch(e){}await new Promise(r=>setTimeout(r,1100))}
+  g={type:'FeatureCollection',features:F};if(F.length)LS.set('GJ',g)}
+ return g}
+const dAgg=n=>{const o=S.filter(s=>s.d===n&&s.on),pm=avg(o.map(s=>s.pm25));return{o,n:S.filter(s=>s.d===n).length,pm,a:aqi(pm)}};
+function styleD(){if(!dl)return;dl.eachLayer(l=>{const g=dAgg(l.feature.properties.name),c=g.o.length?col(g.a):'#777';l.setStyle(dmode==='pol'?{color:'#fff',weight:2,fillColor:c,fillOpacity:.55}:{color:dmode==='sat'?'#fff':'#0f4d3a',weight:2.5,fillColor:c,fillOpacity:.06})})}
+function openDist(n){const g=dAgg(n);$('#mbox').innerHTML=`<h3>${n} район</h3><p>Станций мониторинга: <b>${g.n}</b> (онлайн: ${g.o.length})</p>`+(g.o.length?`<p>Средний AQI: ${pill(g.a)} ${cat(g.a)}<br>PM2.5: ${f(g.pm,1)} · PM10: ${f(avg(g.o.map(s=>s.pm10)),1)} µg/m³<br>CO₂: ${f(avg(g.o.map(s=>s.co2)))} ppm</p>`:'<p>Нет данных: в районе нет станций онлайн.</p>')+'<p class="k">Данные — СИМУЛЯЦИЯ.</p><button class="btn o" data-a="close">Закрыть</button>';$('#modal').classList.add('on');$('#modal').dataset.id=''}
+function initMap(){if(mapo)return;if(typeof L==='undefined'){$q('#map').innerHTML='<p style="padding:20px;color:#fff">Карта требует интернет (Leaflet/OpenStreetMap). Остальные разделы работают офлайн.</p>';return}
+ mapo=L.map('map').setView([43.25,76.9],11);
+ const E='https://server.arcgisonline.com/ArcGIS/rest/services/',O='https://tile.openstreetmap.org/{z}/{x}/{y}.png',t1=L.tileLayer(E+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Esri World Imagery',maxZoom:19}),t2=L.tileLayer(E+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}),sat=L.layerGroup([t1,t2]),osm=L.tileLayer(O,{attribution:'© OpenStreetMap contributors',maxZoom:19}),pol=L.tileLayer(O,{opacity:.55,attribution:'© OpenStreetMap contributors',maxZoom:19});
+ sat.addTo(mapo);L.control.layers({'Спутник':sat,'Обычная карта':osm,'Загрязнение воздуха':pol},null,{collapsed:false}).addTo(mapo);
+ mapo.on('baselayerchange',e=>{dmode=e.layer===sat?'sat':e.layer===pol?'pol':'osm';styleD()});
+ let te=0;[t1,osm].forEach(l=>l.on('tileerror',()=>{if(!te++)toast('Тайлы карты не загрузились: проверьте интернет и откройте сайт в браузере')}));
+ zones=L.layerGroup().addTo(mapo);
+ loadGJ().then(g=>{if(!g.features.length)return toast('Не удалось получить границы районов (нужен интернет). Выполните npm run fetch-districts');
+  dl=L.geoJSON(g,{style:{},onEachFeature:(ft,l)=>{l.bindTooltip(ft.properties.name,{permanent:true,direction:'center',className:'dl'});l.on('click',()=>openDist(ft.properties.name))}}).addTo(mapo);styleD();
+  const miss=Object.keys(DIST).filter(d=>!g.features.some(x=>x.properties.name===d));if(miss.length)toast('Границы не найдены для: '+miss.join(', '));rMap()}).catch(()=>toast('Ошибка загрузки границ районов'))}
+function rMap(){if(!mapo)return;styleD();zones.clearLayers();const ids=S.map(s=>s.id);Object.keys(mk2).forEach(k=>{if(!ids.includes(k)){mapo.removeLayer(mk2[k]);delete mk2[k]}});
+ S.forEach(s=>{const q=aqi(s.pm25),c=s.on?col(q):'#777';if(!mk2[s.id])mk2[s.id]=L.circleMarker([s.la,s.lo],{radius:14,weight:3,color:'#fff',fillOpacity:.9}).addTo(mapo).on('click',()=>openSt(s.id));
+  mk2[s.id].setStyle({fillColor:c}).setLatLng([s.la,s.lo]).bindTooltip(`${s.n}: ${s.on?'AQI '+q:'офлайн'} (симуляция)`);
+  if(s.on&&q>100)L.circle([s.la,s.lo],{radius:1800,color:c,fillColor:c,fillOpacity:.18,weight:1,interactive:false}).addTo(zones)});Object.values(mk2).forEach(m=>m.bringToFront())}
+
+function rClean(){const any=P.some(p=>p.on);$('#flow').className='flow'+(any?' run':'');
+ $('#plist').innerHTML=P.map(p=>{const st=pst(p),b=st.pm25,a=b*(1-eff(p));return `<div class="card" style="margin-bottom:10px"><b>${p.id}</b> · ${esc(st.n)} <span class="pill" style="background:${p.on?'#1b7a57':'#777'}">${p.on?'ВКЛ':'ВЫКЛ'}</span> <span class="pill" style="background:#23292b">${p.auto?'Авто':'Ручной'}</span>
+ <p>До очистки: PM2.5 ${f(b,1)} → после: <b>${f(a,1)}</b> ${p.on?`(−${f(eff(p)*100)}%)`:''}<br>Фильтр: ${f(p.fl)}%<span class="bar"><i style="width:${p.fl}%;background:${p.fl<25?'#e74c3c':'#2ecc71'}"></i></span>${p.fl<25?'<b style="color:#c0392b">⚠ Замените фильтр</b>':''}</p>
+ <button class="btn" data-a="pw" data-id="${p.id}">${p.on?'Выключить':'Включить'}</button><button class="btn o" data-a="pm" data-id="${p.id}">${p.auto?'Перейти на ручной':'Включить авто'}</button><button class="btn o" data-a="pf" data-id="${p.id}">Заменить фильтр</button><button class="btn o" data-a="ps" data-id="${p.id}">График</button></div>`}).join('');
+ const p=P.find(x=>x.id===pi)||P[0],st=pst(p),h=st.hist.slice(-30);$('#ct').textContent=`Эффективность очистки: ${p.id} (${st.n})`;
+ if(CH){const D=[h.map(x=>+x.toFixed(1)),h.map(x=>+(x*(1-eff(p))).toFixed(1))];
+  if(!ch2)ch2=mkChart('#c2','line',{labels:h.map((_,i)=>i),datasets:[{label:loc('До очистки'),data:D[0],borderColor:'#e74c3c',tension:.3},{label:loc('После очистки'),data:D[1],borderColor:'#1b7a57',tension:.3}]});
+  else{ch2.data.labels=h.map((_,i)=>i);ch2.data.datasets[0].data=D[0];ch2.data.datasets[1].data=D[1];ch2.update('none')}}}
+let pi='EC-01';
+
+function rAl(){$('#alist').innerHTML=AL.length?AL.map(a=>`<div class="card" style="margin-bottom:8px;border-left:6px solid ${['','#f1c40f','#e67e22','#e74c3c'][a.l]}">${esc(a.m)}<div class="k">${new Date(a.t).toLocaleString()}</div></div>`).join(''):'<div class="card">Предупреждений нет. Они появятся, когда показатели выйдут за норму.</div>'}
+
+function reportText(){const o=onl();if(!o.length)return'Нет активных станций.';const so=[...o].sort((a,b)=>b.pm25-a.pm25),g=avg(o.map(s=>s.pm25));
+ return `Экологический отчёт за сегодня (${new Date().toLocaleDateString()}, СИМУЛЯЦИЯ)\n• Средний PM2.5: ${f(g,1)} µg/m³, PM10: ${f(avg(o.map(s=>s.pm10)),1)}, AQI ${aqi(g)} — ${cat(aqi(g))}\n• Самая загрязнённая: ${so[0].n} (${so[0].d}), AQI ${aqi(so[0].pm25)}\n• Самая чистая: ${so[so.length-1].n} (${so[so.length-1].d}), AQI ${aqi(so[so.length-1].pm25)}\n• Станций онлайн: ${o.length}/${S.length}; очистителей активно: ${P.filter(p=>p.on).length}/${P.length}\n• Предупреждений сейчас: ${act.size}\n• Вывод: ${g>55?'ситуация требует мер — см. рекомендации EcoAI.':g>35?'умеренное загрязнение, следите за динамикой.':'воздух в норме.'}`}
+function demo(q){q=q.toLowerCase();const o=onl();if(!o.length)return'Все станции отключены — данных для анализа нет.';
+ const so=[...o].sort((a,b)=>b.pm25-a.pm25),w=so[0],c=so[so.length-1],A=avg(o.map(s=>s.pm25)),has=(...k)=>k.some(x=>q.includes(x));
+ const L=s=>`${s.n} (${s.d}): PM2.5 ${f(s.pm25,1)}, AQI ${aqi(s.pm25)} — ${cat(aqi(s.pm25))}`;
+ const dist=()=>{const m={};o.forEach(s=>(m[s.d]=m[s.d]||[]).push(s.pm25));return Object.entries(m).map(([d,v])=>[d,avg(v)]).sort((a,b)=>b[1]-a[1])};
+ if(has('отчёт','отчет','report','есеп'))return reportText();
+ if(has('почему','why','рост','увелич','неге')){let b=o[0],bd=-1e9;o.forEach(s=>{const h=s.hist.slice(-20),d=h[h.length-1]-avg(h.slice(0,10));if(d>bd){bd=d;b=s}});
+  let r=bd>5?`Наибольший рост PM2.5 — ${b.n} (${b.d}): +${f(bd,1)} µg/m³ относительно начала окна наблюдений.`:'Резких изменений нет: PM2.5 по станциям стабилен.';
+  const cs=[];if(b.t<5)cs.push('низкая температура — вероятен вклад отопления (уголь, печное топливо)');if(b.h>75)cs.push('высокая влажность усиливает накопление смога');if(b.co2>650)cs.push('повышенный CO₂ указывает на транспорт и сжигание топлива');if(b.pm10/b.pm25<1.7)cs.push('низкое PM10/PM2.5 — преобладают мелкие частицы горения');
+  return r+'\nВозможные факторы (по данным станции): '+(cs.join('; ')||'явных признаков нет')+'.\nОбщие причины для Алматы: горная котловина и температурные инверсии зимой.'}
+ if(has('чище','чистейш','чистый','cleanest','cleaner','таза'))return `Самый чистый воздух сейчас: ${L(c)}.\nРейтинг районов:\n`+dist().reverse().map(([d,v],i)=>`${i+1}. ${d}: ${f(v,1)} µg/m³`).join('\n');
+ if(has('внимани','требуют','attention','назар')){const r=[];S.forEach(s=>{if(!s.on)r.push(`${s.n} — офлайн, проверьте связь`);else if(aqi(s.pm25)>100)r.push(L(s))});P.forEach(p=>{if(p.fl<25)r.push(`Очиститель ${p.id}: фильтр ${f(p.fl)}%, нужна замена`)});return r.length?'Требуют внимания:\n• '+r.join('\n• '):'Сейчас все станции и очистители в норме.'}
+ if(has('сделать','улучш','improve','what can','кеңес','жақсарт')){const r=[];if(A>55)r.push('Ограничить движение в самых загрязнённых районах и сократить использование угля/дров');if(A>35)r.push('Включить очистители воздуха рядом с '+w.n+(P.some(p=>p.on)?' (часть уже работает)':''));r.push('Мыть и увлажнять дороги, не сжигать мусор','Чувствительным группам — закрыть окна и использовать маски N95 при AQI > 150','Расширять озеленение и переход на газ/электротранспорт');const f2=P.filter(p=>p.fl<25).map(p=>p.id);if(f2.length)r.push('Заменить фильтры: '+f2.join(', '));return `Средний AQI ${aqi(A)}. Рекомендации:\n• `+r.join('\n• ')}
+ if(has('где','сильн','самое','worst','загряз','грязн','қай','where'))return `Сильнее всего загрязнено: ${L(w)}.\nТоп-3:\n`+so.slice(0,3).map((s,i)=>`${i+1}. ${L(s)}`).join('\n');
+ if(has('район','сравн','compare','district'))return 'Сравнение районов по PM2.5:\n'+dist().map(([d,v])=>`• ${d}: ${f(v,1)} µg/m³ (AQI ${aqi(v)})`).join('\n');
+ return `Сейчас средний PM2.5 ${f(A,1)} µg/m³ (AQI ${aqi(A)}, ${cat(aqi(A))}). Хуже всего — ${w.d}, лучше — ${c.d}. Спросите про загрязнение, районы, причины роста, рекомендации или отчёт.`}
+const AI_URL=location.protocol.startsWith('http')?'/api/ai':'http://localhost:3000/api/ai';
+const AIERR={no_key:'DEMO AI (ключ API не задан на сервере)',timeout:'DEMO AI (тайм-аут запроса)',down:'DEMO AI (сервер недоступен)',forbidden:'DEMO AI (источник запроса не разрешён)',bad_request:'DEMO AI (некорректный запрос)',upstream:'DEMO AI (ошибка API модели)'};
+const snap=()=>({demo:true,note:'ВСЕ показания — DEMO-симуляция, не реальные измерения',time:new Date().toISOString(),stations:S.map(({hist,...r})=>({...r,aqi:aqi(r.pm25),pm25_recent:hist.slice(-12).map(x=>+x.toFixed(1))})),districts:Object.keys(DIST).map(n=>{const g=dAgg(n);return{name:n,stations:g.n,online:g.o.length,avg_pm25:+g.pm.toFixed(1),avg_aqi:g.o.length?g.a:null}}),purifiers:P,alerts:AL.slice(0,10)});
+function rChat(){$('#chat').innerHTML=chat.length?chat.map(m=>`<div class="m ${m.r}">${esc(m.t)}</div>`).join(''):'<div class="m a">Привет! Я EcoAI. Анализирую данные станций платформы. Выберите быстрый вопрос или напишите свой.</div>';$('#chat').scrollTop=1e9}
+async function ask(q){q=q.trim();if(!q||busy)return;busy=true;$('#q').value='';chat.push({r:'u',t:q},{r:'a',t:'⏳ EcoAI анализирует данные станций…'});rChat();let ans,mode='DEMO AI';
+ try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),30000);const r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,lang,data:snap(),history:chat.slice(-9,-2)}),signal:c.signal});clearTimeout(tm);
+  const j=await r.json().catch(()=>({}));if(r.ok&&j.answer){ans=j.answer;mode='REAL AI'}else mode=AIERR[j.error]||'DEMO AI (ошибка сервера)'}catch(e){mode=e.name==='AbortError'?AIERR.timeout:AIERR.down}
+ if(!ans){toast(mode);await new Promise(r=>setTimeout(r,500));try{ans=demo(q)}catch(e){ans='Ошибка анализа: '+e.message}}
+ chat.pop();chat.push({r:'a',t:ans});chat=chat.slice(-40);LS.set('chat',chat);$('#mode').textContent=mode;busy=false;rChat()}
+
+function repRows(p){const N={day:24,week:7,month:30}[p];return S.map((s,i)=>{const a=p==='day'?s.hist.slice(-24):series(s.b,N,i),m=avg(a);return{s,avg:m,max:Math.max(...a),aqi:aqi(m)}})}
+function rRep(){const p=$('#rper').value,R=repRows(p),so=[...R].sort((a,b)=>b.avg-a.avg);
+ $('#rhead').textContent=`EcoTracker Almaty — отчёт (${p==='day'?'ежедневный':p==='week'?'недельный':'месячный'}), ${new Date().toLocaleDateString()}. Данные: СИМУЛЯЦИЯ. Средний PM2.5: ${f(avg(R.map(r=>r.avg)),1)} µg/m³`;
+ $('#rtab').innerHTML=R.map(r=>`<tr><td>${esc(r.s.n)}</td><td>${r.s.d}</td><td>${f(r.avg,1)}</td><td>${f(r.max,1)}</td><td>${pill(r.aqi)}</td><td>${cat(r.aqi)}</td></tr>`).join('');
+ $('#rtop').innerHTML='<b>Самые загрязнённые</b><br>'+so.slice(0,3).map(r=>`${esc(r.s.n)} — ${f(r.avg,1)}`).join('<br>')+'<br><br><b>Самые чистые</b><br>'+so.slice(-3).reverse().map(r=>`${esc(r.s.n)} — ${f(r.avg,1)}`).join('<br>');
+ const m={};R.forEach(r=>(m[r.s.d]=m[r.s.d]||[]).push(r.avg));const dd=Object.entries(m).map(([d,v])=>[d,+avg(v).toFixed(1)]);
+ if(ch3)ch3.destroy();ch3=mkChart('#c3','bar',{labels:dd.map(x=>loc(x[0])),datasets:[{label:'PM2.5',data:dd.map(x=>x[1]),backgroundColor:dd.map(x=>col(aqi(x[1])))}]},{plugins:{legend:{display:false}}})}
+function csv(){const p=$('#rper').value,rows=[['ID','Станция','Район','PM2.5 средн','PM2.5 макс','AQI','Оценка','Тип данных']].concat(repRows(p).map(r=>[r.s.id,r.s.n,r.s.d,f(r.avg,1),f(r.max,1),r.aqi,cat(r.aqi),'DEMO']));
+ const b=new Blob(['\ufeff'+rows.map(r=>r.map(x=>loc(String(x))).join(';')).join('\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`ecotracker-${p}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+
+const SL=[['ECO TRACKER ALMATY','Единая платформа мониторинга и очистки воздуха с искусственным интеллектом.'],['Проблема Алматы','Город лежит в горной котловине. Зимой отопление, транспорт и температурные инверсии держат смог внизу, а единой понятной картины по районам нет.'],['Решение','EcoTracker объединяет станции, карту, EcoAI и очистку в одном приложении.'],['Сеть станций','Станции в 8 районах отправляют PM2.5, PM10, CO₂, температуру и влажность через API в единую базу. Статус и предупреждения видны сразу.'],['Роль ИИ','EcoAI сравнивает районы, находит резкие скачки, объясняет причины, пишет отчёты и отвечает на вопросы по данным платформы (в прототипе — DEMO). DEMO AI работает без ключа, REAL AI — через защищённый сервер /api/ai.'],['Очистка воздуха','Забор воздуха, фильтр, удаление частиц, чистый выход. Авто-режим включается по уровню AQI, а система напоминает о замене фильтра. Реальный прибор подключается через защищённый API контроллера.'],['Ожидаемый эффект','Быстрее реакция на загрязнение, прозрачные данные для жителей и данные для решений города. Это ожидаемый эффект: в прототипе все данные — СИМУЛЯЦИЯ.']];
+let si=0;function rPres(){$('#pbody').innerHTML=`<h1>${SL[si][0]}</h1><p>${SL[si][1]}</p><p class="k" style="color:#bfe">${si+1} / ${SL.length}</p>`;$('#pp').disabled=si===0;$('#pn').disabled=si===SL.length-1}
+
+function go(t){cur=t;LS.set('tab',t);$$('section').forEach(s=>s.classList.toggle('on',s.id===t));$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+ if(t==='map'){initMap();setTimeout(()=>{if(mapo)mapo.invalidateSize()},100)}if(t==='dash')drawDash();if(t==='rep')rRep();if(t==='ai')rChat();render()}
+function render(){try{({dash:rDash,st:rSt,map:rMap,clean:rClean,al:rAl}[cur]||(()=>{}))();if($('#modal').classList.contains('on')&&$('#modal').dataset.id&&!$q('#mbox').contains(document.activeElement))openSt($('#modal').dataset.id)}catch(e){console.error(e)}}
+const X={
+'Сутки':['Тәулік','Day'],'Неделя':['Апта','Week'],'Месяц':['Ай','Month'],'сутки':['тәулік','day'],'неделя':['апта','week'],'месяц':['ай','month'],
+'Симулировать выброс':['Шығарындыны симуляциялау','Simulate emission'],'Симулирован выброс на случайной станции':['Кездейсоқ станцияда шығарынды симуляцияланды','Emission simulated at a random station'],
+'Станции по AQI':['Станциялар AQI бойынша','Stations by AQI'],
+'Все значения — СИМУЛЯЦИЯ, не реальные измерения.':['Барлық мәндер — СИМУЛЯЦИЯ, нақты өлшеулер емес.','All values are SIMULATION, not real measurements.'],
+'СИМУЛЯЦИЯ':['СИМУЛЯЦИЯ','SIMULATION'],'симуляция':['симуляция','simulation'],
+'Название станции':['Станция атауы','Station name'],'Добавить станцию':['Станция қосу','Add station'],'Сбросить демо-данные':['DEMO деректерін тастау','Reset demo data'],
+'Станция Медеу':['Медеу станциясы','Medeu station'],'Станция Алмалы':['Алмалы станциясы','Almaly station'],'Станция Бостандык':['Бостандық станциясы','Bostandyk station'],'Станция Ауэзов':['Әуезов станциясы','Auezov station'],'Станция Турксиб':['Түрксіб станциясы','Turksib station'],'Станция Наурызбай':['Наурызбай станциясы','Nauryzbay station'],'Станция Жетысу':['Жетісу станциясы','Zhetysu station'],'Станция Алатау':['Алатау станциясы','Alatau station'],
+'Станция':['Станция','Station'],'Статус':['Күйі','Status'],'Обновлено':['Жаңартылды','Updated'],'Район':['Аудан','District'],'район':['ауданы','district'],
+'Медеуский':['Медеу','Medeu'],'Алмалинский':['Алмалы','Almaly'],'Бостандыкский':['Бостандық','Bostandyk'],'Ауэзовский':['Әуезов','Auezov'],'Турксибский':['Түрксіб','Turksib'],'Жетысуский':['Жетісу','Zhetysu'],'Алатауский':['Алатау','Alatau'],'Наурызбайский':['Наурызбай','Nauryzbay'],
+'Подключение настоящих IoT-датчиков (архитектура)':['Нақты IoT-датчиктерді қосу (архитектура)','Connecting real IoT sensors (architecture)'],'(защищённый контроллер)':['(қорғалған контроллер)','(secured controller)'],'В браузере:':['Браузерде:','In the browser:'],
+'Режим DEMO: показания симулируются. Реальные датчики отправляют данные через API. Ключи ИИ хранятся только на сервере.':['DEMO режимі: көрсеткіштер симуляцияланады. Нақты датчиктер деректерді API арқылы жібереді. ЖИ кілттері тек серверде сақталады.','DEMO mode: readings are simulated. Real sensors send data through the API. AI keys are stored only on the server.'],
+'Хорошо':['Жақсы','Good'],'Умеренно':['Орташа','Moderate'],'умеренное загрязнение, следите за динамикой.':['орташа ластану, динамиканы бақылаңыз.','moderate pollution, watch the trend.'],'Повышенное загрязнение':['Жоғары ластану','Elevated pollution'],'Повышенное':['Жоғары','Elevated'],'Плохо':['Нашар','Poor'],'Опасно':['Қауіпті','Hazardous'],
+'Станция офлайн':['Станция офлайн','Station offline'],'офлайн':['офлайн','offline'],'онлайн':['онлайн','online'],
+'Границы районов — по данным OpenStreetMap. В режиме «Загрязнение воздуха» цвет района показывает средний AQI.':['Аудан шекаралары — OpenStreetMap деректері бойынша. «Ауаның ластануы» режимінде аудан түсі орташа AQI көрсетеді.','District boundaries come from OpenStreetMap. In Air pollution mode the district color shows the average AQI.'],
+'Спутник':['Спутник','Satellite'],'Обычная карта':['Қарапайым карта','Standard map'],'Загрязнение воздуха':['Ауаның ластануы','Air pollution'],
+'Станций мониторинга:':['Мониторинг станциялары:','Monitoring stations:'],'Средний AQI:':['Орташа AQI:','Average AQI:'],'Нет данных: в районе нет станций онлайн.':['Деректер жоқ: ауданда онлайн станциялар жоқ.','No data: no online stations in this district.'],
+'Тайлы карты не загрузились: проверьте интернет и откройте сайт в браузере':['Карта тақташалары жүктелмеді: интернетті тексеріңіз және сайтты браузерде ашыңыз','Map tiles failed to load: check your internet and open the site in a browser'],
+'Карта требует интернет (Leaflet/OpenStreetMap). Остальные разделы работают офлайн.':['Картаға интернет қажет (Leaflet/OpenStreetMap). Басқа бөлімдер офлайн жұмыс істейді.','The map needs internet (Leaflet/OpenStreetMap). Other sections work offline.'],
+'Не удалось получить границы районов (нужен интернет). Выполните npm run fetch-districts':['Аудан шекараларын алу мүмкін болмады (интернет қажет). npm run fetch-districts орындаңыз','Could not get district boundaries (internet needed). Run npm run fetch-districts'],
+'Границы не найдены для: ':['Шекаралар табылмады: ','Boundaries not found for: '],'Ошибка загрузки границ районов':['Аудан шекараларын жүктеу қатесі','Failed to load district boundaries'],
+'1. Забор загрязнённого воздуха':['1. Ластанған ауаны сору','1. Intake of polluted air'],'2. Прохождение через фильтр':['2. Сүзгіден өту','2. Passing through the filter'],'3. Удаление частиц':['3. Бөлшектерді жою','3. Particle removal'],'4. Выход чистого воздуха':['4. Таза ауаның шығуы','4. Clean air output'],
+'Управление виртуальное: оно не включает настоящий прибор. Для реального устройства нужен контроллер с защищённым API.':['Басқару виртуалды: ол нақты құрылғыны қоспайды. Нақты құрылғы үшін қорғалған API бар контроллер қажет.','Control is virtual: it does not switch on a real device. A real device needs a controller with a secured API.'],
+'EcoAI анализирует данные станций этого приложения. REAL AI работает через защищённый сервер /api/ai.':['EcoAI осы қосымшаның станция деректерін талдайды. REAL AI қорғалған /api/ai сервері арқылы жұмыс істейді.','EcoAI analyzes the station data of this app. REAL AI works through the secured /api/ai server.'],
+'Спросите EcoAI о воздухе Алматы':['EcoAI-дан Алматы ауасы туралы сұраңыз','Ask EcoAI about Almaty air'],'Отправить':['Жіберу','Send'],'Очистить историю':['Тарихты тазалау','Clear history'],
+'Где сейчас самое сильное загрязнение?':['Қазір ластану ең күшті қай жерде?','Where is pollution the highest right now?'],'В каком районе Алматы воздух чище?':['Алматының қай ауданында ауа таза?','Which Almaty district has cleaner air?'],'Почему увеличился PM2.5?':['PM2.5 неге өсті?','Why did PM2.5 increase?'],'Какие станции требуют внимания?':['Қандай станцияларға назар аудару керек?','Which stations need attention?'],'Что можно сделать для улучшения воздуха?':['Ауаны жақсарту үшін не істеуге болады?','What can be done to improve air quality?'],'Составь экологический отчёт за сегодня':['Бүгінгі экологиялық есепті құрастыр','Create today environmental report'],
+'Очистить журнал':['Журналды тазалау','Clear log'],'Ежедневный':['Күнделікті','Daily'],'Недельный':['Апталық','Weekly'],'Месячный':['Айлық','Monthly'],'ежедневный':['күнделікті','daily'],'недельный':['апталық','weekly'],'месячный':['айлық','monthly'],
+'Скачать CSV':['CSV жүктеу','Download CSV'],'Скачать PDF (печать)':['PDF жүктеу (басып шығару)','Download PDF (print)'],'Сравнение районов, PM2.5':['Аудандарды салыстыру, PM2.5','District comparison, PM2.5'],'PM2.5 ср.':['PM2.5 орт.','PM2.5 avg'],'макс.':['макс.','max'],'Оценка':['Баға','Rating'],'Назад':['Артқа','Back'],'Далее':['Келесі','Next'],'Закрыть':['Жабу','Close'],
+'Экологическая ситуация: ':['Экологиялық жағдай: ','Environmental situation: '],'Чувствительным группам лучше сократить время на улице.':['Сезімтал топтарға көшеде жүру уақытын қысқарту жөн.','Sensitive groups should limit time outdoors.'],'Ограничений нет.':['Шектеулер жоқ.','No restrictions.'],'Все станции отключены — данных нет.':['Барлық станциялар өшірулі — деректер жоқ.','All stations are off — no data.'],
+'AQI общий':['Жалпы AQI','Overall AQI'],'Температура, °C':['Температура, °C','Temperature, °C'],'Влажность, %':['Ылғалдылық, %','Humidity, %'],'Станции онлайн':['Онлайн станциялар','Stations online'],'Очистители активны':['Белсенді тазартқыштар','Active purifiers'],
+'За период':['Кезең үшін','For the period'],'PM2.5: мин':['PM2.5: мин','PM2.5: min'],'средн.':['орт.','avg'],', макс ':[', макс ',', max '],
+'Пн':['Дс','Mon'],'Вт':['Сс','Tue'],'Ср':['Ср','Wed'],'Чт':['Бс','Thu'],'Пт':['Жм','Fri'],'Сб':['Сн','Sat'],'Вс':['Жс','Sun'],
+' обновлено ':[' жаңартылды ',' updated '],'Данные — СИМУЛЯЦИЯ.':['Деректер — СИМУЛЯЦИЯ.','Data — SIMULATION.'],'Отключить':['Өшіру','Disconnect'],'Подключить':['Қосу','Connect'],'Удалить станцию ':['Станцияны жою ','Delete station '],'Удалить':['Жою','Delete'],'Сбросить все демо-данные?':['Барлық DEMO деректерін тастау керек пе?','Reset all demo data?'],
+'ВКЛ':['ҚОСУЛЫ','ON'],'ВЫКЛ':['ӨШІРУЛІ','OFF'],'Авто':['Авто','Auto'],'Ручной':['Қолмен','Manual'],'До очистки: PM2.5 ':['Тазартуға дейін: PM2.5 ','Before cleaning: PM2.5 '],'→ после:':['→ кейін:','→ after:'],'Фильтр отработан — замените его':['Сүзгі таусылды — оны ауыстырыңыз','Filter is worn out — replace it'],'⚠ Замените фильтр':['⚠ Сүзгіні ауыстырыңыз','⚠ Replace the filter'],'Фильтр':['Сүзгі','Filter'],'фильтр':['сүзгі','filter'],'Выключить':['Өшіру','Turn off'],'Включить авто':['Авторежимді қосу','Enable auto'],'Включить':['Қосу','Turn on'],'Перейти на ручной':['Қолмен режимге өту','Switch to manual'],'Заменить фильтр':['Сүзгіні ауыстыру','Replace filter'],'График':['График','Chart'],'Эффективность очистки: ':['Тазарту тиімділігі: ','Cleaning efficiency: '],'До очистки':['Тазартуға дейін','Before cleaning'],'После очистки':['Тазартудан кейін','After cleaning'],
+'Заменён (демо)':['ауыстырылды (демо)','replaced (demo)'],' заменён (демо)':[' ауыстырылды (демо)',' replaced (demo)'],
+'Предупреждений нет. Они появятся, когда показатели выйдут за норму.':['Ескертулер жоқ. Көрсеткіштер нормадан асқанда пайда болады.','No alerts. They appear when readings exceed the norm.'],
+': отключена':[': өшірілген',': disconnected'],'Опасное качество воздуха: ':['Қауіпті ауа сапасы: ','Hazardous air quality: '],'Повышение PM2.5: ':['PM2.5 жоғарылауы: ','PM2.5 increase: '],'Резкое ухудшение: ':['Күрт нашарлау: ','Sharp deterioration: '],'Проверьте фильтр очистителя ':['Тазартқыш сүзгісін тексеріңіз ','Check the purifier filter '],
+'Экологический отчёт за сегодня (':['Бүгінгі экологиялық есеп (','Environmental report for today ('],'Нет активных станций':['Белсенді станциялар жоқ','No active stations'],'• Средний PM2.5: ':['• Орташа PM2.5: ','• Average PM2.5: '],'• Самая загрязнённая: ':['• Ең ластанған: ','• Most polluted: '],'• Самая чистая: ':['• Ең таза: ','• Cleanest: '],'• Станций онлайн: ':['• Онлайн станциялар: ','• Stations online: '],'; очистителей активно: ':['; белсенді тазартқыштар: ','; active purifiers: '],'• Предупреждений сейчас: ':['• Қазіргі ескертулер: ','• Current alerts: '],'• Вывод: ':['• Қорытынды: ','• Conclusion: '],'ситуация требует мер — см. рекомендации EcoAI.':['жағдай шараларды қажет етеді — EcoAI ұсыныстарын қараңыз.','the situation needs action — see EcoAI recommendations.'],'воздух в норме.':['ауа қалыпты.','air is normal.'],
+'Все станции отключены — данных для анализа нет.':['Барлық станциялар өшірулі — талдауға деректер жоқ.','All stations are off — no data to analyze.'],'Сильнее всего загрязнено: ':['Ең көп ластанған: ','Most polluted: '],'Топ-3:':['Үздік-3:','Top 3:'],'Самый чистый воздух сейчас: ':['Қазір ең таза ауа: ','Cleanest air now: '],'Рейтинг районов:':['Аудандар рейтингі:','District ranking:'],'Требуют внимания:':['Назар аударуды қажет етеді:','Need attention:'],' — офлайн, проверьте связь':[' — офлайн, байланысты тексеріңіз',' — offline, check the connection'],'Очиститель ':['Тазартқыш ','Purifier '],': фильтр ':[': сүзгі ',': filter '],', нужна замена':[', ауыстыру қажет',', replacement needed'],'Сейчас все станции и очистители в норме.':['Қазір барлық станциялар мен тазартқыштар қалыпты.','All stations and purifiers are normal now.'],
+'Рекомендации:':['Ұсыныстар:','Recommendations:'],'Средний AQI ':['Орташа AQI ','Average AQI '],'Ограничить движение в самых загрязнённых районах и сократить использование угля/дров':['Ең ластанған аудандарда қозғалысты шектеу, көмір/отынды азайту','Restrict traffic in the most polluted districts and reduce coal/wood burning'],'Включить очистители воздуха рядом с ':['Ауа тазартқыштарын мына жерде қосу: ','Turn on air purifiers near '],' (часть уже работает)':[' (бір бөлігі жұмыс істеп тұр)',' (some are already running)'],'Мыть и увлажнять дороги, не сжигать мусор':['Жолдарды жуу және суару, қоқысты жақпау','Wash and moisten roads, do not burn waste'],'Чувствительным группам — закрыть окна и использовать маски N95 при AQI > 150':['Сезімтал топтарға — терезені жабу және AQI > 150 кезінде N95 маскасын тағу','Sensitive groups: close windows and use N95 masks when AQI > 150'],'Расширять озеленение и переход на газ/электротранспорт':['Көгалдандыруды кеңейту, газға/электр көлігіне көшу','Expand greening and switch to gas/electric transport'],'Заменить фильтры: ':['Сүзгілерді ауыстыру: ','Replace filters: '],
+'Сравнение районов по PM2.5:':['PM2.5 бойынша аудандарды салыстыру:','District comparison by PM2.5:'],'Сейчас средний PM2.5 ':['Қазір орташа PM2.5 ','Average PM2.5 now '],'Хуже всего — ':['Ең нашар — ','Worst: '],'лучше — ':['жақсысы — ','best: '],'Спросите про загрязнение, районы, причины роста, рекомендации или отчёт.':['Ластану, аудандар, өсу себептері, ұсыныстар немесе есеп туралы сұраңыз.','Ask about pollution, districts, causes of growth, recommendations or a report.'],
+'Наибольший рост PM2.5 — ':['PM2.5 ең көп өсті — ','Largest PM2.5 increase: '],'относительно начала окна наблюдений.':['бақылау терезесінің басына қарағанда.','compared with the start of the observation window.'],'Резких изменений нет: PM2.5 по станциям стабилен.':['Күрт өзгерістер жоқ: PM2.5 станциялар бойынша тұрақты.','No sharp changes: PM2.5 is stable across stations.'],'Возможные факторы (по данным станции): ':['Ықтимал факторлар (станция деректері бойынша): ','Possible factors (from station data): '],'явных признаков нет':['айқын белгілер жоқ','no clear signs'],'низкая температура — вероятен вклад отопления (уголь, печное топливо)':['төмен температура — жылытудың (көмір, пеш отыны) үлесі мүмкін','low temperature: heating (coal, stove fuel) is a likely contributor'],'высокая влажность усиливает накопление смога':['жоғары ылғалдылық түтін-тұмандың жиналуын күшейтеді','high humidity increases smog buildup'],'повышенный CO₂ указывает на транспорт и сжигание топлива':['жоғары CO₂ көлік пен отын жағуды көрсетеді','elevated CO₂ points to traffic and fuel burning'],'низкое PM10/PM2.5 — преобладают мелкие частицы горения':['төмен PM10/PM2.5 — жануның ұсақ бөлшектері басым','low PM10/PM2.5: fine combustion particles dominate'],'Общие причины для Алматы: горная котловина и температурные инверсии зимой.':['Алматы үшін жалпы себептер: тау қазаншұңқыры және қыстағы температуралық инверсиялар.','General causes for Almaty: a mountain basin and winter temperature inversions.'],
+'Привет! Я EcoAI. Анализирую данные станций платформы. Выберите быстрый вопрос или напишите свой.':['Сәлем! Мен EcoAI. Платформа станцияларының деректерін талдаймын. Жылдам сұрақты таңдаңыз немесе өзіңіздің сұрағыңызды жазыңыз.','Hi! I am EcoAI. I analyze the platform station data. Pick a quick question or write your own.'],'⏳ EcoAI анализирует данные станций…':['⏳ EcoAI станция деректерін талдап жатыр…','⏳ EcoAI is analyzing station data…'],'Ошибка анализа: ':['Талдау қатесі: ','Analysis error: '],
+'EcoTracker Almaty — отчёт (':['EcoTracker Almaty — есеп (','EcoTracker Almaty report ('],'. Данные: СИМУЛЯЦИЯ. Средний PM2.5: ':['. Деректер: СИМУЛЯЦИЯ. Орташа PM2.5: ','. Data: SIMULATION. Average PM2.5: '],'Самые загрязнённые':['Ең ластанғандар','Most polluted'],'Самые чистые':['Ең тазалары','Cleanest'],'PM2.5 средн':['PM2.5 орт.','PM2.5 avg'],'PM2.5 макс':['PM2.5 макс.','PM2.5 max'],'Тип данных':['Деректер түрі','Data type'],
+'Добавлена станция ':['Станция қосылды ','Station added '],'Нельзя удалить последнюю станцию':['Соңғы станцияны жоюға болмайды','Cannot delete the last station'],'Данные сброшены':['Деректер тасталды','Data reset'],'Станции загружены из API':['Станциялар API-дан жүктелді','Stations loaded from API'],
+'(ключ API не задан на сервере)':['(API кілті серверде берілмеген)','(API key is not set on the server)'],'(тайм-аут запроса)':['(сұраныс күту уақыты бітті)','(request timed out)'],'(сервер недоступен)':['(сервер қолжетімсіз)','(server unavailable)'],'(источник запроса не разрешён)':['(сұраныс көзіне рұқсат жоқ)','(request origin not allowed)'],'(некорректный запрос)':['(қате сұраныс)','(invalid request)'],'(ошибка API модели)':['(модель API қатесі)','(model API error)'],'(ошибка сервера)':['(сервер қатесі)','(server error)'],
+'Проблема Алматы':['Алматы мәселесі','The Almaty problem'],'Решение':['Шешім','The solution'],'Сеть станций':['Станциялар желісі','Station network'],'Роль ИИ':['ЖИ рөлі','Role of AI'],'Очистка воздуха':['Ауаны тазарту','Air cleaning'],'Ожидаемый эффект':['Күтілетін әсер','Expected impact'],
+'Единая платформа мониторинга и очистки воздуха с искусственным интеллектом.':['Жасанды интеллектпен ауаны мониторингтеу және тазартудың бірыңғай платформасы.','A unified platform for air monitoring and cleaning with artificial intelligence.'],
+'Город лежит в горной котловине. Зимой отопление, транспорт и температурные инверсии держат смог внизу, а единой понятной картины по районам нет.':['Қала тау қазаншұңқырында орналасқан. Қыста жылыту, көлік және температуралық инверсиялар түтін-тұманды төменде ұстайды, ал аудандар бойынша бірыңғай түсінікті көрініс жоқ.','The city lies in a mountain basin. In winter heating, traffic and temperature inversions keep smog low, and there is no single clear picture by district.'],
+'EcoTracker объединяет станции, карту, EcoAI и очистку в одном приложении.':['EcoTracker станцияларды, картаны, EcoAI мен тазартуды бір қосымшада біріктіреді.','EcoTracker combines stations, a map, EcoAI and cleaning in one app.'],
+'Станции в 8 районах отправляют PM2.5, PM10, CO₂, температуру и влажность через API в единую базу. Статус и предупреждения видны сразу.':['8 аудандағы станциялар PM2.5, PM10, CO₂, температура мен ылғалдылықты API арқылы бірыңғай базаға жібереді. Күйі мен ескертулер бірден көрінеді.','Stations in 8 districts send PM2.5, PM10, CO₂, temperature and humidity through the API to one database. Status and alerts are visible at once.'],
+'EcoAI сравнивает районы, находит резкие скачки, объясняет причины, пишет отчёты и отвечает на вопросы по данным платформы (в прототипе — DEMO). DEMO AI работает без ключа, REAL AI — через защищённый сервер /api/ai.':['EcoAI аудандарды салыстырады, күрт секірулерді табады, себептерін түсіндіреді, есептер жазады және платформа деректері бойынша сұрақтарға жауап береді (прототипте — DEMO). DEMO AI кілтсіз жұмыс істейді, REAL AI — қорғалған /api/ai сервері арқылы.','EcoAI compares districts, finds sharp spikes, explains causes, writes reports and answers questions about platform data (DEMO in the prototype). DEMO AI works without a key, REAL AI works through the secured /api/ai server.'],
+'Забор воздуха, фильтр, удаление частиц, чистый выход. Авто-режим включается по уровню AQI, а система напоминает о замене фильтра. Реальный прибор подключается через защищённый API контроллера.':['Ауаны сору, сүзгі, бөлшектерді жою, таза шығыс. Авторежим AQI деңгейі бойынша қосылады, ал жүйе сүзгіні ауыстыруды еске салады. Нақты құрылғы контроллердің қорғалған API арқылы қосылады.','Air intake, filter, particle removal, clean output. Auto mode switches on by AQI level, and the system reminds you to replace the filter. A real device connects through the controller secured API.'],
+'Быстрее реакция на загрязнение, прозрачные данные для жителей и данные для решений города. Это ожидаемый эффект: в прототипе все данные — СИМУЛЯЦИЯ.':['Ластануға жылдам әрекет ету, тұрғындар үшін ашық деректер және қала шешімдеріне арналған деректер. Бұл күтілетін әсер: прототиптегі барлық деректер — СИМУЛЯЦИЯ.','Faster response to pollution, transparent data for residents and data for city decisions. This is an expected impact: all prototype data is SIMULATION.']
+};
+const XK=Object.keys(X).sort((a,b)=>b.length-a.length),OG=new WeakMap();
+function loc(s){if(lang==='ru')return s;const i=lang==='kk'?0:1;for(const k of XK)if(s.includes(k))s=s.split(k).join(X[k][i]);return s}
+function trN(n){if(!OG.has(n))OG.set(n,n.nodeValue);const v=loc(OG.get(n));if(n.nodeValue!==v)n.nodeValue=v}
+function tr(r){const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT,{acceptNode:n=>/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)?2:1});let n;while(n=w.nextNode())trN(n);
+ if(r.querySelectorAll)r.querySelectorAll('[placeholder]').forEach(e=>{if(!e.dataset.ph)e.dataset.ph=e.placeholder;e.placeholder=loc(e.dataset.ph)})}
+new MutationObserver(ms=>{for(const m of ms)m.addedNodes.forEach(n=>n.nodeType===1?tr(n):n.nodeType===3&&trN(n))}).observe(document.body,{childList:true,subtree:true});
+function applyLang(){$$('[data-t]').forEach(e=>e.textContent=T[lang][e.dataset.t]);$('#lang').value=lang;document.documentElement.lang=lang==='kk'?'kk':lang;tr(document.body)}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button,tr[data-id]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,p=P.find(x=>x.id===id);
+ if(b.dataset.tab)return go(b.dataset.tab);if(b.dataset.per){per=b.dataset.per;return drawDash()}if(b.dataset.q)return ask(b.textContent);
+ if(b.tagName==='TR')return openSt(id);
+ if(a==='close'){$('#modal').classList.remove('on');$('#modal').dataset.id=''}
+ else if(a==='tog'){const s=S.find(x=>x.id===id);s.on=!s.on;s.upd=Date.now();alerts();save();openSt(id);render()}
+ else if(a==='del'){if(S.length<=1)return toast('Нельзя удалить последнюю станцию');if(!confirm(loc('Удалить станцию ')+id+'?'))return;S=S.filter(x=>x.id!==id);$('#modal').classList.remove('on');$('#modal').dataset.id='';save();alerts();render()}
+ else if(a==='pw'){p.auto=false;p.on=p.fl>0?!p.on:false;if(p.fl<=0)toast('Фильтр отработан — замените его');rClean()}
+ else if(a==='pm'){p.auto=!p.auto;rClean()}else if(a==='pf'){p.fl=100;toast(`Фильтр ${p.id} заменён (демо)`);alerts();rClean()}else if(a==='ps'){pi=id;rClean()}
+ save()});
+$('#nav').addEventListener('click',()=>{});
+$('#lang').onchange=e=>{lang=e.target.value;LS.set('lang',lang);ch2&&ch2.destroy();ch2=null;applyLang();go(cur);rChat();if($('#modal').classList.contains('on'))$('#modal').classList.remove('on')};
+$('#spk').onclick=()=>{spike();toast('Симулирован выброс на случайной станции')};
+$('#sadd').onclick=()=>{const d=$('#sd').value,N=Math.max(0,...S.map(s=>+s.id.slice(3)))+1,s=mk($('#sn').value.trim()||'Станция '+N,d,Math.round(25+Math.random()*65),N);s.la+=(Math.random()-.5)*.025;s.lo+=(Math.random()-.5)*.025;S.push(s);$('#sn').value='';save();rSt();toast('Добавлена станция '+s.id)};
+$('#rst').onclick=()=>{if(confirm(loc('Сбросить все демо-данные?'))){try{localStorage.clear()}catch(e){}S=defS();P=defP();AL=[];chat=[];act=new Set();ready=false;save();alerts();render();toast('Данные сброшены')}};
+$('#send').onclick=()=>ask($('#q').value);$('#q').onkeydown=e=>{if(e.key==='Enter')ask($('#q').value)};
+$('#clr').onclick=()=>{chat=[];LS.set('chat',chat);rChat()};$('#aclr').onclick=()=>{AL=[];save();rAl()};
+$('#rper').onchange=rRep;$('#csv').onclick=csv;$('#pdf').onclick=()=>window.print();
+$('#pbtn').onclick=()=>{si=0;rPres();$('#pres').classList.add('on')};$('#px').onclick=()=>$('#pres').classList.remove('on');
+$('#pn').onclick=()=>{if(si<SL.length-1){si++;rPres()}};$('#pp').onclick=()=>{if(si>0){si--;rPres()}};
+document.addEventListener('keydown',e=>{if(!$('#pres').classList.contains('on'))return;if(e.key==='ArrowRight')$('#pn').click();if(e.key==='ArrowLeft')$('#pp').click();if(e.key==='Escape')$('#px').click()});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'){$('#modal').classList.remove('on');$('#modal').dataset.id=''}});
+window.EcoTracker={ingest(r){const s=S.find(x=>x.id===r.id);if(!s)return false;Object.assign(s,r,{on:true,upd:Date.now()});s.hist.push(s.pm25);return true}};
+$('#sd').innerHTML=Object.keys(DIST).map(d=>`<option value="${d}">${d}</option>`).join('');
+$('#chips').innerHTML=['Где сейчас самое сильное загрязнение?','В каком районе Алматы воздух чище?','Почему увеличился PM2.5?','Какие станции требуют внимания?','Что можно сделать для улучшения воздуха?','Составь экологический отчёт за сегодня'].map(q=>`<button class="chip" data-q="${q}">${q}</button>`).join('');
+if(location.protocol.startsWith('http'))fetch('/api/stations').then(r=>r.ok?r.json():null).then(j=>{if(Array.isArray(j)&&j.length){S=j.map(s=>Object.assign({hist:Array(30).fill(s.pm25||30),sp:0,b:s.pm25||30,upd:Date.now()},s));toast('Станции загружены из API')}}).catch(()=>{});
+window.addEventListener('error',e=>console.error(e.message));
+applyLang();alerts();go($q('#'+cur)?cur:'dash');fetch(AI_URL).then(r=>r.json()).then(j=>{$('#mode').textContent=j.ai?'REAL AI':AIERR.no_key}).catch(()=>{$('#mode').textContent=AIERR.down});setInterval(tick,3000);
+</script>
+</body>
+</html>

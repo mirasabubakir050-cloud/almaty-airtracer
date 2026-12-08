@@ -1,0 +1,13 @@
+{
+  "name": "ecotracker-almaty",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EcoTracker Almaty — платформа мониторинга качества воздуха (хакатон)",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "fetch-districts": "node scripts/fetch-districts.js",
+    "build": "node scripts/vercel-build.js"
+  },
+  "engines": { "node": ">=18" }
+}
